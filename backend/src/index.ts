@@ -18,7 +18,11 @@ const io = new Server(httpServer, {
 
 const WATCH_DIR = path.resolve(process.cwd(), '../docs');
 
-startWatcher(io, WATCH_DIR);
+const { files } = await startWatcher(io, WATCH_DIR);
+
+io.on('connection', (socket) => {
+  socket.emit('files:initial', Array.from(files.values()));
+});
 
 const port = 3003;
 console.log(`Server is running on port ${port}`);
