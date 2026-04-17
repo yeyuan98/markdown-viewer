@@ -7,6 +7,8 @@ import { getRequestListener } from '@hono/node-server';
 import { Server } from 'socket.io';
 import { startWatcher } from './watcher.js';
 import { createPostsRouter } from './routes/posts.js';
+import { apiReference } from '@scalar/hono-api-reference';
+import { openApiSpec } from './openapi.js';
 import path from 'path';
 import { execSync } from 'child_process';
 
@@ -30,6 +32,9 @@ const WATCH_DIR = path.resolve(process.cwd(), '../docs');
 const commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
 
 const { files } = await startWatcher(io, WATCH_DIR);
+
+app.get('/openapi', (c) => c.json(openApiSpec));
+app.get('/docs', apiReference({ url: '/openapi', pageTitle: 'Markdown Viewer API' }));
 
 const postsRouter = createPostsRouter(files, WATCH_DIR);
 app.route('/', postsRouter);
