@@ -40,6 +40,15 @@ io.on('connection', (socket) => {
 });
 
 const port = 3003;
-console.log(`Server is running on port ${port}`);
 
-httpServer.listen(port);
+httpServer.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Error: Port ${port} is already in use. Is another instance running?`);
+    process.exit(1);
+  }
+  throw err;
+});
+
+httpServer.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
+});
