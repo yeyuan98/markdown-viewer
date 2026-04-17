@@ -101,14 +101,34 @@ body {
   overflow-y: auto;
 }
 
-.app-title {
+.app-info {
+  text-align: center;
+  color: #888;
+  font-size: 0.875rem;
+  margin-bottom: 2rem;
+}
+
+.app-info a {
+  color: #666;
+  text-decoration: none;
+}
+
+.app-info a:hover {
+  text-decoration: underline;
+}
+
+.post-title {
+  margin-bottom: 0.5rem;
+}
+
+.post-date {
+  color: #888;
+  font-size: 1rem;
   margin-bottom: 1.5rem;
 }
 
 .markdown-content {
-  border: 1px solid #ddd;
-  padding: 1.5rem;
-  border-radius: 4px;
+  padding: 0;
 }
 
 .markdown-content h1,

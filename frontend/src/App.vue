@@ -71,12 +71,16 @@ const selectedFileContent = computed(() => {
       </div>
     </aside>
     <main class="main-content">
-      <h1 class="app-title">Markdown Viewer</h1>
-      <div
-        v-if="selectedFileContent"
-        class="markdown-content"
-        v-html="selectedFileContent"
-      ></div>
+      <div class="app-info">Markdown Viewer (6786) by <a href="https://gitee.com/yeyuan98/markdown-viewer" target="_blank">yeyuan98</a></div>
+      <template v-if="store.selectedFile()">
+        <h1 class="post-title">{{ store.selectedFile()?.name }}</h1>
+        <div class="post-date">{{ new Date(store.selectedFile()?.mtimeMs || 0).toLocaleDateString() }}</div>
+        <div
+          v-if="selectedFileContent"
+          class="markdown-content"
+          v-html="selectedFileContent"
+        ></div>
+      </template>
     </main>
   </div>
 </template>
