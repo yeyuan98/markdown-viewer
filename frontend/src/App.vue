@@ -65,7 +65,11 @@ const selectedFileContent = computed(() => {
             @click="store.selectFile(file.id)"
             :class="{ active: store.selectedFileId === file.id }"
           >
-            {{ file.name }}
+            <div class="file-item-title">{{ file.frontmatter.title || file.name }}</div>
+            <div class="file-item-meta">
+              <span class="file-item-date">{{ new Date(file.mtimeMs).toLocaleDateString() }}</span>
+              <span v-if="file.frontmatter.author" class="file-item-author">{{ file.frontmatter.author }}</span>
+            </div>
           </li>
         </ul>
       </div>

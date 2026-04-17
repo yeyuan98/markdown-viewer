@@ -8,6 +8,11 @@ interface MarkdownFile {
   path: string
   content: string
   mtimeMs: number
+  frontmatter: {
+    title?: string
+    author?: string
+    [key: string]: unknown
+  }
 }
 
 export type SortBy = 'name' | 'date'

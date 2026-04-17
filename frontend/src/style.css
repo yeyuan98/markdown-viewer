@@ -95,6 +95,22 @@ body {
   background-color: #c0c0c0;
 }
 
+.file-item-title {
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
+
+.file-item-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: #666;
+}
+
+.file-item-author {
+  color: #666;
+}
+
 .main-content {
   flex: 1;
   padding: 2rem;
