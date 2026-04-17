@@ -21,6 +21,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   const files = ref<MarkdownFile[]>([])
   const selectedFileId = ref<string | null>(null)
   const sortBy = ref<SortBy>('name')
+  const appCommitHash = ref<string>('')
 
   const sortedFiles = computed(() => {
     return [...files.value].sort((a, b) => {
@@ -37,6 +38,10 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   const init = () => {
+    socket.on('app:info', (info: { commitHash: string }) => {
+      appCommitHash.value = info.commitHash
+    })
+
     socket.on('files:initial', (initialFiles: MarkdownFile[]) => {
       files.value = initialFiles
       if (initialFiles.length > 0) {
@@ -83,5 +88,6 @@ export const useDocumentsStore = defineStore('documents', () => {
     init,
     selectFile,
     selectedFile,
+    appCommitHash,
   }
 })
