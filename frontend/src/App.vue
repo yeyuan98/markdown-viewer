@@ -21,6 +21,10 @@ onMounted(() => {
   store.init()
 })
 
+const removeMdExtension = (name: string) => {
+  return name.replace(/\.md$/, '')
+}
+
 const selectedFileContent = computed(() => {
   const file = store.selectedFile()
   if (!file) return ''
@@ -65,15 +69,22 @@ const selectedFileContent = computed(() => {
             @click="store.selectFile(file.id)"
             :class="{ active: store.selectedFileId === file.id }"
           >
-            {{ file.name }}
+            <div class="file-item-title">{{ file.frontmatter.title || removeMdExtension(file.name) }}</div>
+            <div class="file-item-meta">
+              <span class="file-item-date">{{ new Date(file.mtimeMs).toLocaleDateString() }}</span>
+              <span v-if="file.frontmatter.author" class="file-item-author">{{ file.frontmatter.author }}</span>
+            </div>
           </li>
         </ul>
       </div>
     </aside>
     <main class="main-content">
-      <div class="app-info">Markdown Viewer (6786) by <a href="https://gitee.com/yeyuan98/markdown-viewer" target="_blank">yeyuan98</a></div>
+      <div class="app-info">Markdown Viewer ({{ store.appCommitHash }}) by <a href="https://gitee.com/yeyuan98/markdown-viewer" target="_blank">yeyuan98</a></div>
       <template v-if="store.selectedFile()">
-        <div class="post-meta">{{ new Date(store.selectedFile()?.mtimeMs || 0).toLocaleDateString() }} {{ store.selectedFile()?.name }}</div>
+        <div class="post-meta">
+          <span v-if="store.selectedFile()?.frontmatter.author">{{ store.selectedFile()?.frontmatter.author }} </span>
+          {{ new Date(store.selectedFile()?.mtimeMs || 0).toLocaleDateString() }}
+        </div>
         <div
           v-if="selectedFileContent"
           class="markdown-content"

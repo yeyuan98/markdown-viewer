@@ -2,6 +2,7 @@ import chokidar from 'chokidar';
 import fs from 'fs/promises';
 import path from 'path';
 import { Server } from 'socket.io';
+import yaml from 'js-yaml';
 
 interface MarkdownFile {
   id: string;
@@ -9,6 +10,34 @@ interface MarkdownFile {
   path: string;
   content: string;
   mtimeMs: number;
+  frontmatter: {
+    title?: string;
+    author?: string;
+    [key: string]: unknown;
+  };
+}
+
+function parseFrontmatter(content: string): { frontmatter: MarkdownFile['frontmatter']; content: string } {
+  const frontmatterRegex = /^---\n([\s\S]*?)\n---\n/;
+  const match = content.match(frontmatterRegex);
+  
+  if (!match) {
+    return { frontmatter: {}, content };
+  }
+
+  try {
+    const frontmatter = yaml.load(match[1]) as Record<string, unknown>;
+    return { 
+      frontmatter: {
+        title: frontmatter.title as string | undefined,
+        author: frontmatter.author as string | undefined,
+        ...frontmatter
+      }, 
+      content: content.slice(match[0].length) 
+    };
+  } catch (e) {
+    return { frontmatter: {}, content };
+  }
 }
 
 export async function startWatcher(io: Server, watchDir: string) {
@@ -16,15 +45,17 @@ export async function startWatcher(io: Server, watchDir: string) {
   let isReady = false;
 
   const readFile = async (filePath: string): Promise<MarkdownFile> => {
-    const [content, stats] = await Promise.all([
+    const [rawContent, stats] = await Promise.all([
       fs.readFile(filePath, 'utf-8'),
       fs.stat(filePath)
     ]);
+    const { frontmatter, content } = parseFrontmatter(rawContent);
     return {
       id: filePath,
       name: path.basename(filePath),
       path: filePath,
       content,
+      frontmatter,
       mtimeMs: stats.mtimeMs
     };
   };
