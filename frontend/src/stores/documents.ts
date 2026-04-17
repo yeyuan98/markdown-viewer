@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { socket } from '../socket'
 
 interface MarkdownFile {
@@ -7,11 +7,29 @@ interface MarkdownFile {
   name: string
   path: string
   content: string
+  mtimeMs: number
 }
+
+export type SortBy = 'name' | 'date'
 
 export const useDocumentsStore = defineStore('documents', () => {
   const files = ref<MarkdownFile[]>([])
   const selectedFileId = ref<string | null>(null)
+  const sortBy = ref<SortBy>('name')
+
+  const sortedFiles = computed(() => {
+    return [...files.value].sort((a, b) => {
+      if (sortBy.value === 'name') {
+        return a.name.localeCompare(b.name)
+      } else {
+        return b.mtimeMs - a.mtimeMs
+      }
+    })
+  })
+
+  const setSortBy = (newSortBy: SortBy) => {
+    sortBy.value = newSortBy
+  }
 
   const init = () => {
     socket.on('files:initial', (initialFiles: MarkdownFile[]) => {
@@ -51,6 +69,9 @@ export const useDocumentsStore = defineStore('documents', () => {
   return {
     files,
     selectedFileId,
+    sortBy,
+    sortedFiles,
+    setSortBy,
     init,
     selectFile,
     selectedFile,
