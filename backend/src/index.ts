@@ -1,16 +1,24 @@
-import { serve } from '@hono/node-server';
+import crypto from 'crypto';
+import { createServer } from 'http';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { bearerAuth } from 'hono/bearer-auth';
+import { getRequestListener } from '@hono/node-server';
 import { Server } from 'socket.io';
-import { createServer } from 'http';
 import { startWatcher } from './watcher.js';
+import { createPostsRouter } from './routes/posts.js';
 import path from 'path';
 import { execSync } from 'child_process';
 
 const app = new Hono();
 app.use('*', cors());
 
-const httpServer = createServer(app);
+const MASTER_TOKEN = crypto.randomUUID();
+console.log(`Bearer Token: ${MASTER_TOKEN}`);
+
+app.use('/api/*', bearerAuth({ token: MASTER_TOKEN }));
+
+const httpServer = createServer(getRequestListener(app.fetch));
 const io = new Server(httpServer, {
   cors: {
     origin: 'http://localhost:5173',
@@ -22,6 +30,9 @@ const WATCH_DIR = path.resolve(process.cwd(), '../docs');
 const commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
 
 const { files } = await startWatcher(io, WATCH_DIR);
+
+const postsRouter = createPostsRouter(files, WATCH_DIR);
+app.route('/', postsRouter);
 
 io.on('connection', (socket) => {
   socket.emit('app:info', { commitHash });
