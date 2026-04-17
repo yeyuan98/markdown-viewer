@@ -117,11 +117,7 @@ body {
   text-decoration: underline;
 }
 
-.post-title {
-  margin-bottom: 0.5rem;
-}
-
-.post-date {
+.post-meta {
   color: #888;
   font-size: 1rem;
   margin-bottom: 1.5rem;
