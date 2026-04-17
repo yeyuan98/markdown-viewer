@@ -8,18 +8,23 @@ interface MarkdownFile {
   name: string;
   path: string;
   content: string;
+  mtimeMs: number;
 }
 
 export async function startWatcher(io: Server, watchDir: string) {
   const files = new Map<string, MarkdownFile>();
 
   const readFile = async (filePath: string): Promise<MarkdownFile> => {
-    const content = await fs.readFile(filePath, 'utf-8');
+    const [content, stats] = await Promise.all([
+      fs.readFile(filePath, 'utf-8'),
+      fs.stat(filePath)
+    ]);
     return {
       id: filePath,
       name: path.basename(filePath),
       path: filePath,
       content,
+      mtimeMs: stats.mtimeMs
     };
   };
 

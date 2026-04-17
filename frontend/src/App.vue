@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
+import { onMounted, computed, ref, watch } from 'vue'
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
-import { useDocumentsStore } from './stores/documents'
+import { useDocumentsStore, type SortBy } from './stores/documents'
 
 const store = useDocumentsStore()
 const md = new MarkdownIt()
+
+const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed'
+const sidebarCollapsed = ref<boolean>(() => {
+  const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY)
+  return saved ? JSON.parse(saved) : false
+})
+
+watch(sidebarCollapsed, (newValue) => {
+  localStorage.setItem(SIDEBAR_COLLAPSED_KEY, JSON.stringify(newValue))
+})
 
 onMounted(() => {
   store.init()
@@ -20,22 +30,53 @@ const selectedFileContent = computed(() => {
 </script>
 
 <template>
-  <h1>Markdown Viewer</h1>
-  <ul>
-    <li
-      v-for="file in store.files"
-      :key="file.id"
-      @click="store.selectFile(file.id)"
-      :style="{
-        backgroundColor: store.selectedFileId === file.id ? '#e0e0e0' : 'transparent'
-      }"
-    >
-      {{ file.name }}
-    </li>
-  </ul>
-  <div
-    v-if="selectedFileContent"
-    class="markdown-content"
-    v-html="selectedFileContent"
-  ></div>
+  <div class="app-container">
+    <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+      <button class="toggle-btn" @click="sidebarCollapsed = !sidebarCollapsed">
+        {{ sidebarCollapsed ? '→' : '←' }}
+      </button>
+      <div v-if="!sidebarCollapsed" class="sidebar-content">
+        <h2 class="sidebar-title">Posts</h2>
+        <div class="sort-selector">
+          <label>
+            <input
+              type="radio"
+              v-model="store.sortBy"
+              value="name"
+              @change="store.setSortBy('name')"
+            />
+            By Name
+          </label>
+          <label>
+            <input
+              type="radio"
+              v-model="store.sortBy"
+              value="date"
+              @change="store.setSortBy('date')"
+            />
+            By Date
+          </label>
+        </div>
+        <ul class="file-list">
+          <li
+            v-for="file in store.sortedFiles"
+            :key="file.id"
+            class="file-item"
+            @click="store.selectFile(file.id)"
+            :class="{ active: store.selectedFileId === file.id }"
+          >
+            {{ file.name }}
+          </li>
+        </ul>
+      </div>
+    </aside>
+    <main class="main-content">
+      <h1 class="app-title">Markdown Viewer</h1>
+      <div
+        v-if="selectedFileContent"
+        class="markdown-content"
+        v-html="selectedFileContent"
+      ></div>
+    </main>
+  </div>
 </template>
