@@ -40,7 +40,10 @@ export const useDocumentsStore = defineStore('documents', () => {
     })
 
     socket.on('file:added', (file: MarkdownFile) => {
-      files.value.push(file)
+      const existingIndex = files.value.findIndex((f) => f.id === file.id)
+      if (existingIndex === -1) {
+        files.value.push(file)
+      }
     })
 
     socket.on('file:changed', (file: MarkdownFile) => {

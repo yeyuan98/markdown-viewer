@@ -13,6 +13,7 @@ interface MarkdownFile {
 
 export async function startWatcher(io: Server, watchDir: string) {
   const files = new Map<string, MarkdownFile>();
+  let isReady = false;
 
   const readFile = async (filePath: string): Promise<MarkdownFile> => {
     const [content, stats] = await Promise.all([
@@ -35,7 +36,9 @@ export async function startWatcher(io: Server, watchDir: string) {
   watcher.on('add', async (filePath) => {
     const file = await readFile(filePath);
     files.set(filePath, file);
-    io.emit('file:added', file);
+    if (isReady) {
+      io.emit('file:added', file);
+    }
   });
 
   watcher.on('change', async (filePath) => {
@@ -60,6 +63,7 @@ export async function startWatcher(io: Server, watchDir: string) {
         .map(readFile)
     );
     initialFiles.forEach((file) => files.set(file.path, file));
+    isReady = true;
     io.emit('files:initial', Array.from(files.values()));
   });
 
