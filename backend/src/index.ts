@@ -29,19 +29,24 @@ const io = new Server(httpServer, {
 
 const WATCH_DIR = path.resolve(process.cwd(), '../docs');
 
-const commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
+let commitHash = 'unknown';
+try {
+  commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
+} catch {
+  // not in a git repo
+}
 
-const { files } = await startWatcher(io, WATCH_DIR);
+const store = await startWatcher(io, WATCH_DIR);
 
 app.get('/openapi', (c) => c.json(openApiSpec));
 app.get('/docs', apiReference({ url: '/openapi', pageTitle: 'Markdown Viewer API' }));
 
-const postsRouter = createPostsRouter(files, WATCH_DIR);
+const postsRouter = createPostsRouter(store, WATCH_DIR);
 app.route('/', postsRouter);
 
 io.on('connection', (socket) => {
   socket.emit('app:info', { commitHash });
-  socket.emit('files:initial', Array.from(files.values()));
+  socket.emit('files:initial', Array.from(store.files.values()));
 });
 
 const port = 3003;

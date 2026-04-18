@@ -1,78 +1,30 @@
 import { Hono } from 'hono';
 import fs from 'fs/promises';
 import path from 'path';
-import yaml from 'js-yaml';
+import { validateName, buildFileEntry, MAX_CONTENT_SIZE } from '../lib/markdown.js';
+import { toPostSummary } from '../lib/types.js';
+import type { MarkdownFile } from '../lib/types.js';
 
-interface Frontmatter {
-  title?: string;
-  author?: string;
-  [key: string]: unknown;
+interface FileStore {
+  files: Map<string, MarkdownFile>;
+  nameIndex: Map<string, string>;
+  addFile: (file: MarkdownFile) => void;
+  removeFile: (id: string) => void;
 }
 
-interface MarkdownFile {
-  id: string;
-  name: string;
-  path: string;
-  content: string;
-  mtimeMs: number;
-  frontmatter: Frontmatter;
-}
-
-type FilesMap = Map<string, MarkdownFile>;
-
-function validateName(name: string): string | null {
-  if (!name || typeof name !== 'string') return 'Name is required';
-  if (!name.endsWith('.md')) return 'Name must end with .md';
-  if (name.includes('..') || name.includes('/') || name.includes('\\')) {
-    return 'Name must not contain path separators or traversal';
-  }
-  return null;
-}
-
-function parseFrontmatter(raw: string): { frontmatter: Frontmatter; content: string } {
-  const match = raw.match(/^---\n([\s\S]*?)\n---\n/);
-  if (!match) return { frontmatter: {}, content: raw };
+async function parseBody<T>(c: any): Promise<T | null> {
   try {
-    const fm = yaml.load(match[1]) as Record<string, unknown>;
-    return {
-      frontmatter: {
-        title: fm.title as string | undefined,
-        author: fm.author as string | undefined,
-        ...fm,
-      },
-      content: raw.slice(match[0].length),
-    };
+    return await c.req.json();
   } catch {
-    return { frontmatter: {}, content: raw };
+    return null;
   }
 }
 
-async function buildFileEntry(filePath: string): Promise<MarkdownFile> {
-  const [raw, stat] = await Promise.all([
-    fs.readFile(filePath, 'utf-8'),
-    fs.stat(filePath),
-  ]);
-  const { frontmatter, content } = parseFrontmatter(raw);
-  return {
-    id: filePath,
-    name: path.basename(filePath),
-    path: filePath,
-    content,
-    mtimeMs: stat.mtimeMs,
-    frontmatter,
-  };
-}
-
-export function createPostsRouter(files: FilesMap, watchDir: string): Hono {
+export function createPostsRouter(store: FileStore, watchDir: string): Hono {
   const router = new Hono();
 
   router.get('/api/posts', (c) => {
-    const posts = Array.from(files.values()).map((f) => ({
-      id: f.id,
-      name: f.name,
-      frontmatter: f.frontmatter,
-      mtimeMs: f.mtimeMs,
-    }));
+    const posts = Array.from(store.files.values()).map(toPostSummary);
     return c.json({ posts });
   });
 
@@ -82,20 +34,19 @@ export function createPostsRouter(files: FilesMap, watchDir: string): Hono {
       return c.json({ results: [] });
     }
     const lower = q.toLowerCase();
-    const results = Array.from(files.values())
+    const results = Array.from(store.files.values())
       .filter((f) => f.content.toLowerCase().includes(lower))
-      .map((f) => ({
-        id: f.id,
-        name: f.name,
-        frontmatter: f.frontmatter,
-        mtimeMs: f.mtimeMs,
-      }));
+      .map(toPostSummary);
     return c.json({ results });
   });
 
   router.get('/api/posts/:name', (c) => {
     const name = c.req.param('name');
-    const file = Array.from(files.values()).find((f) => f.name === name);
+    const id = store.nameIndex.get(name);
+    if (!id) {
+      return c.json({ error: 'Post not found' }, 404);
+    }
+    const file = store.files.get(id);
     if (!file) {
       return c.json({ error: 'Post not found' }, 404);
     }
@@ -103,30 +54,33 @@ export function createPostsRouter(files: FilesMap, watchDir: string): Hono {
   });
 
   router.post('/api/posts', async (c) => {
-    let body: { name?: string; content?: string };
-    try {
-      body = await c.req.json();
-    } catch {
+    const body = await parseBody<{ name?: string; content?: string }>(c);
+    if (!body) {
       return c.json({ error: 'Invalid JSON body' }, 400);
     }
 
     const { name, content } = body;
-    const nameError = validateName(name || '');
+    if (!name || typeof name !== 'string') {
+      return c.json({ error: 'Name is required' }, 400);
+    }
+    const nameError = validateName(name);
     if (nameError) return c.json({ error: nameError }, 400);
-    if (content === undefined || content === null) {
+    if (typeof content !== 'string') {
       return c.json({ error: 'Content is required' }, 400);
     }
+    if (content.length > MAX_CONTENT_SIZE) {
+      return c.json({ error: `Content exceeds maximum size of ${MAX_CONTENT_SIZE} bytes` }, 400);
+    }
 
-    const filePath = path.join(watchDir, name!);
-    const existing = Array.from(files.values()).find((f) => f.name === name);
-    if (existing) {
+    const filePath = path.join(watchDir, name);
+    if (store.nameIndex.has(name)) {
       return c.json({ error: 'Post already exists' }, 409);
     }
 
     try {
-      await fs.writeFile(filePath, content!, 'utf-8');
+      await fs.writeFile(filePath, content, 'utf-8');
       const entry = await buildFileEntry(filePath);
-      files.set(filePath, entry);
+      store.addFile(entry);
       return c.json({ post: entry }, 201);
     } catch {
       return c.json({ error: 'Failed to write file' }, 500);
@@ -135,27 +89,32 @@ export function createPostsRouter(files: FilesMap, watchDir: string): Hono {
 
   router.put('/api/posts/:name', async (c) => {
     const name = c.req.param('name');
-    const file = Array.from(files.values()).find((f) => f.name === name);
+    const id = store.nameIndex.get(name);
+    if (!id) {
+      return c.json({ error: 'Post not found' }, 404);
+    }
+    const file = store.files.get(id);
     if (!file) {
       return c.json({ error: 'Post not found' }, 404);
     }
 
-    let body: { content?: string };
-    try {
-      body = await c.req.json();
-    } catch {
+    const body = await parseBody<{ content?: string }>(c);
+    if (!body) {
       return c.json({ error: 'Invalid JSON body' }, 400);
     }
 
     const { content } = body;
-    if (content === undefined || content === null) {
+    if (typeof content !== 'string') {
       return c.json({ error: 'Content is required' }, 400);
+    }
+    if (content.length > MAX_CONTENT_SIZE) {
+      return c.json({ error: `Content exceeds maximum size of ${MAX_CONTENT_SIZE} bytes` }, 400);
     }
 
     try {
-      await fs.writeFile(file.path, content!, 'utf-8');
+      await fs.writeFile(file.path, content, 'utf-8');
       const updated = await buildFileEntry(file.path);
-      files.set(file.path, updated);
+      store.addFile(updated);
       return c.json({ post: updated });
     } catch {
       return c.json({ error: 'Failed to write file' }, 500);
@@ -164,14 +123,17 @@ export function createPostsRouter(files: FilesMap, watchDir: string): Hono {
 
   router.delete('/api/posts/:name', async (c) => {
     const name = c.req.param('name');
-    const file = Array.from(files.values()).find((f) => f.name === name);
-    if (!file) {
+    const id = store.nameIndex.get(name);
+    if (!id) {
       return c.json({ error: 'Post not found' }, 404);
     }
 
     try {
-      await fs.unlink(file.path);
-      files.delete(file.path);
+      const file = store.files.get(id);
+      if (file) {
+        await fs.unlink(file.path);
+      }
+      store.removeFile(id);
       return c.json({ success: true });
     } catch {
       return c.json({ error: 'Failed to delete file' }, 500);
