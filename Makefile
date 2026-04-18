@@ -14,11 +14,18 @@ install:
 	cd backend && npm install
 	cd frontend && npm install
 	cd cli && npm install && npm run build
+	mkdir -p .opencode/skills/markdown-viewer-post-management/cli
+	cp skills/markdown-viewer-post-management/SKILL.md .opencode/skills/markdown-viewer-post-management/
+	cp -r cli/dist .opencode/skills/markdown-viewer-post-management/cli/
+	mkdir -p .opencode/skills/markdown-viewer-post-management/cli/node_modules
+	cp -r cli/node_modules/commander .opencode/skills/markdown-viewer-post-management/cli/node_modules/
+	cp cli/package.json .opencode/skills/markdown-viewer-post-management/cli/
 	@echo ""
 	@echo "=== Build Summary ==="
-	@echo "  Backend:  installed (port 3003)"
-	@echo "  Frontend: installed (port 5173)"
-	@echo "  CLI tool: built to cli/dist/"
+	@echo "  Backend:    installed (port 3003)"
+	@echo "  Frontend:   installed (port 5173)"
+	@echo "  CLI tool:   built to cli/dist/"
+	@echo "  Agent skill: .opencode/skills/markdown-viewer-post-management/ (ready)"
 	@echo ""
 	@echo "  Quick start:  make dev"
 	@echo "  CLI usage:    cd cli && node dist/index.js --token <token> post --help"

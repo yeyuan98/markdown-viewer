@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command } from "commander";
+import { Command, CommanderError } from "commander";
 import { createPostCommand } from "./commands/post.js";
 import { ApiClient } from "./lib/api.js";
 
@@ -39,6 +39,13 @@ postCmd.copyInheritedSettings(program);
 program.exitOverride();
 
 program.parseAsync(process.argv).catch((err: Error) => {
+  if (err instanceof CommanderError) {
+    process.exitCode = err.exitCode;
+    if (err.exitCode !== 0) {
+      console.error(`error: ${err.message}`);
+    }
+    return;
+  }
   process.exitCode = 1;
   console.error(`Error: ${err.message}`);
 });

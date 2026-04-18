@@ -51,15 +51,14 @@ If neither is set, an error is printed.
 
 ## Content Input
 
-For `create` and `update`, content can be provided three ways:
+For `create` and `update`, content can be provided two ways:
 
 | Source | Flag | Example |
 |--------|------|---------|
 | Inline text | `-c "..."` | `md post create hello.md -c "# Hello"` |
 | File | `-f <path>` | `md post create hello.md -f ./hello.md` |
-| Stdin pipe | (none) | `echo "# Hello" \| md post create hello.md` |
 
-Precedence: `-c` > `-f` > stdin.
+Precedence: `-c` > `-f`. If neither is provided, an error is printed.
 
 ## Output Format
 

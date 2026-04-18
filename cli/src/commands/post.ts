@@ -7,18 +7,12 @@ import {
   formatSuccess,
 } from "../lib/format.js";
 
-function readContent(filePath?: string): string | undefined {
-  if (filePath) {
-    try {
-      return fs.readFileSync(filePath, "utf-8");
-    } catch {
-      throw new Error(`File not found: ${filePath}`);
-    }
+function readContent(filePath: string): string {
+  try {
+    return fs.readFileSync(filePath, "utf-8");
+  } catch {
+    throw new Error(`File not found: ${filePath}`);
   }
-  if (!process.stdin.isTTY) {
-    return fs.readFileSync(0, "utf-8");
-  }
-  return undefined;
 }
 
 export function createPostCommand(
@@ -46,13 +40,13 @@ export function createPostCommand(
   post
     .command("create <name>")
     .description("Create a new post")
-    .option("-c, --content <text>", "Post content")
+    .option("-c, --content <text>", "Post content (inline)")
     .option("-f, --file <path>", "Read content from file")
     .action(async (name: string, opts: { content?: string; file?: string }) => {
-      const content = opts.content ?? readContent(opts.file);
+      const content = opts.content ?? (opts.file ? readContent(opts.file) : undefined);
       if (content === undefined) {
         throw new Error(
-          "Content is required. Use -c <text>, -f <file>, or pipe via stdin."
+          "Content is required. Provide -c <text> or -f <path>."
         );
       }
       const { post: p } = await getClient().createPost(name, content);
@@ -62,13 +56,13 @@ export function createPostCommand(
   post
     .command("update <name>")
     .description("Update an existing post")
-    .option("-c, --content <text>", "New content")
+    .option("-c, --content <text>", "New content (inline)")
     .option("-f, --file <path>", "Read content from file")
     .action(async (name: string, opts: { content?: string; file?: string }) => {
-      const content = opts.content ?? readContent(opts.file);
+      const content = opts.content ?? (opts.file ? readContent(opts.file) : undefined);
       if (content === undefined) {
         throw new Error(
-          "Content is required. Use -c <text>, -f <file>, or pipe via stdin."
+          "Content is required. Provide -c <text> or -f <path>."
         );
       }
       const { post: p } = await getClient().updatePost(name, content);
