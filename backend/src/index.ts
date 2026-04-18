@@ -9,12 +9,13 @@ import { createPostsRouter } from './routes/posts.js';
 import { apiReference } from '@scalar/hono-api-reference';
 import { openApiSpec } from './openapi.js';
 import { config, commitInfo } from './lib/config.js';
+import { log, socketLog } from './lib/log.js';
 
 const app = new Hono();
 app.use('*', cors({ origin: config.corsOrigin }));
 
 if (config.isDev && !process.env.AUTH_TOKEN) {
-  console.log(`Bearer Token: ${config.authToken}`);
+  log.info(`Bearer Token: ${config.authToken}`);
 }
 
 app.use('/api/*', bearerAuth({ token: config.authToken }));
@@ -44,18 +45,24 @@ const postsRouter = createPostsRouter(store, config.watchDir);
 app.route('/', postsRouter);
 
 io.on('connection', (socket) => {
+  socketLog.info('client connected, id=%s', socket.id);
   socket.emit('app:info', commitInfo);
+  socketLog.debug('sent files:initial (%d files)', store.files.size);
   socket.emit('files:initial', Array.from(store.files.values()));
+
+  socket.on('disconnect', (reason) => {
+    socketLog.warn('client disconnected, id=%s reason=%s', socket.id, reason);
+  });
 });
 
 httpServer.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`Error: Port ${config.port} is already in use. Is another instance running?`);
+    log.error('Port %d is already in use. Is another instance running?', config.port);
     process.exit(1);
   }
   throw err;
 });
 
 httpServer.listen(config.port, () => {
-  console.log(`Server is running on port ${config.port}`);
+  log.info('Server is running on port %d', config.port);
 });

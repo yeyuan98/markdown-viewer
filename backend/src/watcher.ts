@@ -2,6 +2,7 @@ import chokidar from 'chokidar';
 import path from 'path';
 import { Server } from 'socket.io';
 import { buildFileEntry } from './lib/markdown.js';
+import { watcherLog } from './lib/log.js';
 import type { MarkdownFile } from './lib/types.js';
 
 export async function startWatcher(io: Server, watchDir: string) {
@@ -31,10 +32,11 @@ export async function startWatcher(io: Server, watchDir: string) {
       const file = await buildFileEntry(filePath);
       addFile(file);
       if (isReady) {
+        watcherLog.debug('emitting file:added %s', file.name);
         io.emit('file:added', file);
       }
-    } catch {
-      // skip unreadable files
+    } catch (err) {
+      watcherLog.error('failed to process file:added %s:', filePath, err);
     }
   });
 
@@ -42,21 +44,25 @@ export async function startWatcher(io: Server, watchDir: string) {
     try {
       const file = await buildFileEntry(filePath);
       addFile(file);
+      watcherLog.debug('emitting file:changed %s', file.name);
       io.emit('file:changed', file);
-    } catch {
-      // skip unreadable files
+    } catch (err) {
+      watcherLog.error('failed to process file:changed %s:', filePath, err);
     }
   });
 
   watcher.on('unlink', (filePath) => {
     removeFile(filePath);
+    watcherLog.debug('emitting file:removed %s', filePath);
     io.emit('file:removed', { id: filePath });
   });
 
-  watcher.on('ready', () => {
-    isReady = true;
-    io.emit('files:initial', Array.from(files.values()));
+  return new Promise<{ watcher: chokidar.FSWatcher; files: typeof files; nameIndex: typeof nameIndex; addFile: typeof addFile; removeFile: typeof removeFile }>((resolve) => {
+    watcher.on('ready', () => {
+      isReady = true;
+      watcherLog.info('ready, watching %s (%d files)', watchDir, files.size);
+      io.emit('files:initial', Array.from(files.values()));
+      resolve({ watcher, files, nameIndex, addFile, removeFile });
+    });
   });
-
-  return { watcher, files, nameIndex, addFile, removeFile };
 }
