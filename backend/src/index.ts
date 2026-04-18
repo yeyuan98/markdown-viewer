@@ -14,7 +14,7 @@ import { log, socketLog } from './lib/log.js';
 const app = new Hono();
 app.use('*', cors({ origin: config.corsOrigin }));
 
-if (config.isDev && !process.env.AUTH_TOKEN) {
+if (config.isDev && !process.env.API_AUTH_TOKEN) {
   log.info(`Bearer Token: ${config.authToken}`);
 }
 

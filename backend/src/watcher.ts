@@ -3,6 +3,7 @@ import path from 'path';
 import { Server } from 'socket.io';
 import { buildFileEntry } from './lib/markdown.js';
 import { watcherLog } from './lib/log.js';
+import { config } from './lib/config.js';
 import type { MarkdownFile } from './lib/types.js';
 
 export async function startWatcher(io: Server, watchDir: string) {
@@ -25,6 +26,8 @@ export async function startWatcher(io: Server, watchDir: string) {
 
   const watcher = chokidar.watch(path.join(watchDir, '*.md'), {
     persistent: true,
+    usePolling: config.watchPolling,
+    interval: config.watchPolling ? config.watchPollingInterval : undefined,
   });
 
   watcher.on('add', async (filePath) => {
@@ -60,7 +63,7 @@ export async function startWatcher(io: Server, watchDir: string) {
   return new Promise<{ watcher: chokidar.FSWatcher; files: typeof files; nameIndex: typeof nameIndex; addFile: typeof addFile; removeFile: typeof removeFile }>((resolve) => {
     watcher.on('ready', () => {
       isReady = true;
-      watcherLog.info('ready, watching %s (%d files)', watchDir, files.size);
+      watcherLog.info('ready, watching %s (%d files, polling=%s)', watchDir, files.size, config.watchPolling);
       io.emit('files:initial', Array.from(files.values()));
       resolve({ watcher, files, nameIndex, addFile, removeFile });
     });
