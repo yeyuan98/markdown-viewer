@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+import { Command } from "commander";
+import { createPostCommand } from "./commands/post.js";
+import { ApiClient } from "./lib/api.js";
+const program = new Command();
+program
+    .name("md")
+    .description("CLI for markdown-viewer post management")
+    .version("1.0.0")
+    .option("--server <url>", "API base URL", "http://localhost:3003")
+    .option("--token <token>", "Bearer auth token", process.env.API_AUTH_TOKEN || "")
+    .option("--json", "Output JSON instead of human-readable text", false);
+program.hook("preAction", (thisCommand) => {
+    const opts = thisCommand.opts();
+    if (!opts.token) {
+        throw new Error("Auth token is required. Use --token <token> or set API_AUTH_TOKEN env var.");
+    }
+});
+const getClient = () => {
+    const opts = program.opts();
+    return new ApiClient(opts.server, opts.token);
+};
+const jsonMode = () => {
+    return program.opts().json;
+};
+const postCmd = createPostCommand(getClient, jsonMode);
+program.addCommand(postCmd);
+postCmd.copyInheritedSettings(program);
+program.exitOverride();
+program.parseAsync(process.argv).catch((err) => {
+    process.exitCode = 1;
+    console.error(`Error: ${err.message}`);
+});
