@@ -60,14 +60,15 @@ The REST API is served at `http://localhost:3003`. All `/api/*` endpoints requir
 
 Interactive API documentation is available at `http://localhost:3003/docs` (Scalar UI).
 
-**Example:**
+## CLI Tool
+
+A command-line interface for managing posts is available in `cli/`. It wraps the REST API and is suitable for scripting and LLM agent systems.
+
 ```bash
-TOKEN=$(curl -s http://localhost:3003/api/posts -H "Authorization: Bearer <token>")
-curl -X POST http://localhost:3003/api/posts \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "example.md", "content": "# Example\n\nHello world."}'
+cd cli && node dist/index.js --token <token> post --help
 ```
+
+See `cli/README.md` for full documentation.
 
 ## Technology Stack
 
@@ -88,6 +89,9 @@ curl -X POST http://localhost:3003/api/posts \
 - [markdown-it](https://github.com/markdown-it/markdown-it) -- markdown renderer
 - [DOMPurify](https://github.com/cure53/DOMPurify) -- HTML sanitizer
 - [Vite](https://vitejs.dev/) -- build tool
+
+**CLI:**
+- [Commander.js](https://github.com/tj/commander.js) -- command-line argument parser
 
 ## License
 
