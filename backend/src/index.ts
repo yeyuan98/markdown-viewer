@@ -26,14 +26,6 @@ const io = new Server(httpServer, {
   },
 });
 
-io.use((socket, next) => {
-  const token = socket.handshake.auth.token;
-  if (token !== config.authToken) {
-    return next(new Error('Unauthorized'));
-  }
-  next();
-});
-
 const store = await startWatcher(io, config.watchDir);
 
 app.get('/openapi', (c) => c.json(openApiSpec));

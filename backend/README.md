@@ -110,6 +110,10 @@ src/
 ├── index.ts        # Server setup, auth, Socket.IO, route mounting
 ├── openapi.ts      # Hand-written OpenAPI 3.0 spec
 ├── watcher.ts      # Chokidar file watcher + Socket.IO events
+├── lib/
+│   ├── config.ts   # Centralized env-based configuration
+│   ├── types.ts    # Shared interfaces (MarkdownFile, PostMeta, Frontmatter)
+│   └── markdown.ts # Shared utilities (parseFrontmatter, validateName, buildFileEntry)
 └── routes/
     └── posts.ts    # REST API routes (CRUD + search)
 ```
@@ -125,3 +129,13 @@ src/
 4. **Auth** uses Hono's built-in `bearerAuth` middleware with a randomly generated UUID token. The token is printed once on startup and does not expire.
 
 5. **YAML frontmatter** is parsed from markdown files using `js-yaml`. Posts with `---` delimiters at the top will have their metadata extracted into the `frontmatter` field.
+
+### Auth Design: REST API vs Socket.IO
+
+This application has **two independent data channels** with different auth models:
+
+- **REST API (`/api/*`)** — requires `Authorization: Bearer <token>`. This is for external API consumers (scripts, other services). The token is auto-generated on startup or set via `AUTH_TOKEN` env var.
+
+- **Socket.IO (WebSocket)** — **no auth**. This is for the local frontend UI only. The frontend receives all data (file list, commit hash, change notifications) exclusively through Socket.IO events — it never calls REST endpoints for data. Since Socket.IO is restricted to the configured CORS origin (default: `http://localhost:5173`), it is only accessible from the local development frontend.
+
+This separation exists because the REST API was added as an external interface, while Socket.IO is the internal UI transport. Adding auth to Socket.IO would create a chicken-and-egg problem (the frontend would need the token before it can connect, but the token is only available via the authenticated REST API) and would provide no real security benefit since the Socket.IO connection is already restricted to the local origin.
