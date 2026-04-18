@@ -11,6 +11,7 @@ export const config = {
   corsOrigin: requireEnv('CORS_ORIGIN', 'http://localhost:5173'),
   watchDir: path.resolve(process.cwd(), requireEnv('WATCH_DIR', '../docs')),
   authToken: requireEnv('AUTH_TOKEN', crypto.randomUUID()),
+  socketAuthToken: process.env.SOCKET_AUTH_TOKEN || '',
   isDev: process.env.NODE_ENV !== 'production',
 };
 

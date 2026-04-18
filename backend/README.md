@@ -136,6 +136,31 @@ This application has **two independent data channels** with different auth model
 
 - **REST API (`/api/*`)** — requires `Authorization: Bearer <token>`. This is for external API consumers (scripts, other services). The token is auto-generated on startup or set via `AUTH_TOKEN` env var.
 
-- **Socket.IO (WebSocket)** — **no auth**. This is for the local frontend UI only. The frontend receives all data (file list, commit hash, change notifications) exclusively through Socket.IO events — it never calls REST endpoints for data. Since Socket.IO is restricted to the configured CORS origin (default: `http://localhost:5173`), it is only accessible from the local development frontend.
+- **Socket.IO (WebSocket)** — for the local frontend UI. The frontend receives all data (file list, commit hash, change notifications) exclusively through Socket.IO events — it never calls REST endpoints for data. Auth is controlled by the `SOCKET_AUTH_TOKEN` env var:
+  - **Dev mode** (`make dev`): no `SOCKET_AUTH_TOKEN` set, Socket.IO accepts all connections (same as CORS origin, localhost only).
+  - **Deploy mode** (`make deploy`): `SOCKET_AUTH_TOKEN` is set, Socket.IO rejects connections without the correct token. The Makefile generates a fresh ephemeral token and passes it to both backend and frontend automatically.
 
-This separation exists because the REST API was added as an external interface, while Socket.IO is the internal UI transport. Adding auth to Socket.IO would create a chicken-and-egg problem (the frontend would need the token before it can connect, but the token is only available via the authenticated REST API) and would provide no real security benefit since the Socket.IO connection is already restricted to the local origin.
+> **Why not just use CORS?** CORS is browser-enforced only — non-browser clients (curl, Python scripts, Node.js) can ignore it entirely. Socket.IO auth via `SOCKET_AUTH_TOKEN` provides actual server-side access control for deployments.
+
+### Running Locally (dev mode)
+
+```bash
+make install
+make dev
+```
+
+Both backend and frontend start without Socket.IO auth. The bearer token for the REST API is printed to the backend console.
+
+### Deployment (deploy mode)
+
+```bash
+make install
+make deploy
+```
+
+The Makefile generates a fresh `SOCKET_AUTH_TOKEN`, passes it to both the backend (`SOCKET_AUTH_TOKEN` env var) and the frontend (`VITE_SOCKET_TOKEN` env var). Socket.IO connections are rejected without the correct token.
+
+To stop:
+```bash
+make deploy-stop
+```
