@@ -13,17 +13,19 @@ CLI tool for managing markdown posts on a markdown-viewer backend. All operation
 
 - Node.js >= 20
 - markdown-viewer backend running (default: `http://localhost:3003`)
-- Bearer auth token (from `API_AUTH_TOKEN` in `.env`, or printed to backend console on startup)
 
-## Setup
+## Authentication
 
-Set the token as an environment variable for convenience:
+All commands require `--token <token>`. To obtain the token:
 
-```bash
-export MD_TOKEN="<token>"
-```
+1. **Check `.env` file**: Look for `API_AUTH_TOKEN=<value>` in the `.env` file at the project root. If set, use that value.
+2. **Check environment variable**: If `API_AUTH_TOKEN` is set in the shell, the CLI picks it up automatically.
+3. **Read backend logs**: If `API_AUTH_TOKEN` is not set in `.env` or the environment, the backend auto-generates a UUID token on startup and prints it as `Bearer Token: <uuid>`. Check the backend process output. (Note: token logging is suppressed when `NODE_ENV=production`.)
+4. **Ask the user**: If none of the above work, ask the user to provide the token.
 
-Or pass `--token <token>` on every command.
+Once obtained, either:
+- Export it: `export API_AUTH_TOKEN="<token>"` (then omit `--token` in commands)
+- Pass it per-command: `--token <token>`
 
 If the backend is on a non-default host/port, add `--server <url>`.
 
@@ -34,18 +36,18 @@ If the backend is on a non-default host/port, add `--server <url>`.
 Replace `<skill-dir>` with the absolute path to this skill's directory.
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post <subcommand> [args]
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post <subcommand> [args]
 ```
 
-All examples below use `$MD_TOKEN` as a placeholder. Replace it with the actual token or rely on the `export` above.
+All examples below use `$API_AUTH_TOKEN` as a placeholder. Replace it with the actual token or rely on the `export` above.
 
 ## Commands
 
 ### List all posts
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post list
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN --json post list
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post list
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN --json post list
 ```
 
 Returns a table of post names, titles, and modification times. Use `--json` for raw JSON output.
@@ -53,8 +55,8 @@ Returns a table of post names, titles, and modification times. Use `--json` for 
 ### Get a single post
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post get example.md
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN --json post get example.md
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post get example.md
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN --json post get example.md
 ```
 
 Prints the full post content with frontmatter metadata. Use `--json` for raw JSON output.
@@ -64,7 +66,7 @@ Prints the full post content with frontmatter metadata. Use `--json` for raw JSO
 Inline content:
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post create example.md -c "# Example
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post create example.md -c "# Example
 
 Hello world."
 ```
@@ -72,7 +74,7 @@ Hello world."
 From a file:
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post create example.md -f /path/to/content.md
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post create example.md -f /path/to/content.md
 ```
 
 ### Update an existing post
@@ -80,25 +82,25 @@ node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post create example.md -f /
 Inline content:
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post update example.md -c "# Updated content"
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post update example.md -c "# Updated content"
 ```
 
 From a file:
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post update example.md -f /path/to/updated.md
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post update example.md -f /path/to/updated.md
 ```
 
 ### Delete a post
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post delete example.md
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post delete example.md
 ```
 
 ### Search posts
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post search "keyword"
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post search "keyword"
 ```
 
 Case-insensitive substring search across post body content (not filenames).
@@ -114,14 +116,14 @@ Create multiple posts from files in a directory:
 
 ```bash
 for f in /path/to/posts/*.md; do
-  node <skill-dir>/cli/dist/index.js --token $MD_TOKEN post create "$(basename "$f")" -f "$f"
+  node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN post create "$(basename "$f")" -f "$f"
 done
 ```
 
 List posts and extract names as JSON array:
 
 ```bash
-node <skill-dir>/cli/dist/index.js --token $MD_TOKEN --json post list | jq '.[].name'
+node <skill-dir>/cli/dist/index.js --token $API_AUTH_TOKEN --json post list | jq '.[].name'
 ```
 
 ## Error Handling

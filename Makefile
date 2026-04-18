@@ -15,7 +15,7 @@ install:
 	cd frontend && npm install
 	cd cli && npm install && npm run build
 	mkdir -p .opencode/skills/markdown-viewer-post-management/cli
-	cp skills/markdown-viewer-post-management/SKILL.md .opencode/skills/markdown-viewer-post-management/
+	cp cli/skills/markdown-viewer-post-management/SKILL.md .opencode/skills/markdown-viewer-post-management/
 	cp -r cli/dist .opencode/skills/markdown-viewer-post-management/cli/
 	mkdir -p .opencode/skills/markdown-viewer-post-management/cli/node_modules
 	cp -r cli/node_modules/commander .opencode/skills/markdown-viewer-post-management/cli/node_modules/

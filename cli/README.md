@@ -32,8 +32,8 @@ npx tsx src/index.ts --token <token> post list
 ```
 md post list                          List all posts
 md post get <name>                    Get full post content
-md post create <name> [-c TXT|-f FILE|stdin]  Create a new post
-md post update <name> [-c TXT|-f FILE|stdin]  Update an existing post
+md post create <name> [-c TXT|-f FILE]  Create a new post
+md post update <name> [-c TXT|-f FILE]  Update an existing post
 md post delete <name>                 Delete a post
 md post search <query>                Search posts by content
 ```
@@ -83,7 +83,10 @@ cli/src/
   lib/
     api.ts              HTTP client -- thin wrapper around native fetch with auth
     format.ts           Output formatting -- human-readable table vs JSON
-  types.ts              TypeScript interfaces matching backend API (Frontmatter, MarkdownFile, PostMeta)
+    types.ts            TypeScript interfaces matching backend API (Frontmatter, MarkdownFile, PostMeta)
+  skills/
+    markdown-viewer-post-management/
+      SKILL.md           OpenCode agent skill definition (installed to .opencode/skills/ by Makefile)
 ```
 
 ## Architecture
@@ -104,7 +107,7 @@ Detects `process.stdout.isTTY` and the `--json` flag:
 
 ### Content reading (`commands/post.ts`)
 
-Synchronous file I/O for content input. Checks `process.stdin.isTTY` to detect piped input. File read errors are caught and re-thrown with a user-friendly message.
+Synchronous file I/O for content input (`-f` flag). File read errors are caught and re-thrown with a user-friendly message.
 
 ## Configuration
 

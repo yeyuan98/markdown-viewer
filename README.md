@@ -60,15 +60,15 @@ The REST API is served at `http://localhost:3003`. All `/api/*` endpoints requir
 
 Interactive API documentation is available at `http://localhost:3003/docs` (Scalar UI).
 
-## CLI Tool
+## CLI Tool & Agent Skill
 
-A command-line interface for managing posts is available in `cli/`. It wraps the REST API and is suitable for scripting and LLM agent systems.
+A CLI tool for post management is in `cli/`. After `make install` + `make dev`, starting [OpenCode](https://opencode.ai) in the project root automatically discovers the agent skill, enabling LLM agents to manage posts via the CLI.
 
 ```bash
-cd cli && node dist/index.js --token <token> post --help
+node cli/dist/index.js --token <token> post --help
 ```
 
-See `cli/README.md` for full documentation.
+See `cli/README.md` for CLI documentation. The agent skill is defined in `cli/skills/markdown-viewer-post-management/SKILL.md`.
 
 ## Technology Stack
 
