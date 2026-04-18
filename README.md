@@ -17,6 +17,26 @@ Backend starts on port 3003, frontend on port 5173. Add, edit, or remove `.md` f
 
 Run `make stop` to shut down both services.
 
+## Configuration
+
+All configuration is managed via the `.env` file at the project root. Both backend and frontend read from this file.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT_BACKEND` | `3003` | Backend HTTP port |
+| `PORT_FRONTEND` | `5173` | Frontend dev server port |
+| `CORS_ORIGIN` | `http://localhost:${PORT_FRONTEND}` | Allowed CORS origin |
+| `WATCH_DIR` | `docs` | Directory to watch for `.md` files (relative to project root) |
+| `API_AUTH_TOKEN` | (auto-generated UUID) | Bearer token for REST API |
+| `SOCKET_AUTH_TOKEN` | (none) | Token for Socket.IO auth (ignored in dev mode) |
+| `WATCH_POLLING` | `false` | Use polling instead of inotify for file watching |
+| `WATCH_POLLING_INTERVAL` | `1000` | Polling interval in ms (only when `WATCH_POLLING=true`) |
+| `LOG_LEVEL` | (auto-detected) | Logging level: 0=silent, 1=error, 2=log, 3=info, 4=debug, 5=trace |
+| `VITE_API_URL` | `http://localhost:${PORT_BACKEND}` | Backend URL (exposed to browser) |
+| `VITE_SOCKET_TOKEN` | `${SOCKET_AUTH_TOKEN}` | Socket.IO auth token (exposed to browser) |
+
+**Dev mode behavior**: when running via `make dev`, `SOCKET_AUTH_TOKEN` is always forced empty regardless of `.env`, to ensure open access during development. A warning is logged if `.env` specifies a non-empty value.
+
 ## Deployment
 
 ```bash
@@ -27,7 +47,7 @@ Generates an ephemeral socket auth token and starts both services with Socket.IO
 
 ## Backend API
 
-The REST API is served at `http://localhost:3003`. All `/api/*` endpoints require a bearer token, which is printed to the backend console on startup (or set via `AUTH_TOKEN` env var).
+The REST API is served at `http://localhost:3003`. All `/api/*` endpoints require a bearer token, which is printed to the backend console on startup (or set via `API_AUTH_TOKEN` in `.env`).
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -55,6 +75,8 @@ curl -X POST http://localhost:3003/api/posts \
 - [Hono](https://hono.dev/) -- HTTP framework
 - [Socket.IO](https://socket.io/) -- WebSocket real-time communication
 - [Chokidar](https://github.com/paulmillr/chokidar) -- filesystem watcher
+- [dotenv](https://github.com/motdotla/dotenv) -- environment variable loading
+- [consola](https://github.com/unjs/consola) -- logging with configurable levels
 - [js-yaml](https://github.com/nodeca/js-yaml) -- YAML frontmatter parser
 - [@scalar/hono-api-reference](https://github.com/scalar/scalar) -- API documentation UI
 - [Vitest](https://vitest.dev/) -- test runner
@@ -66,25 +88,6 @@ curl -X POST http://localhost:3003/api/posts \
 - [markdown-it](https://github.com/markdown-it/markdown-it) -- markdown renderer
 - [DOMPurify](https://github.com/cure53/DOMPurify) -- HTML sanitizer
 - [Vite](https://vitejs.dev/) -- build tool
-
-## Configuration
-
-All config is via environment variables (with sensible defaults):
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | `3003` | Backend HTTP port |
-| `CORS_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
-| `WATCH_DIR` | `../docs` | Directory to watch for `.md` files |
-| `AUTH_TOKEN` | (auto-generated UUID) | Bearer token for REST API |
-| `SOCKET_AUTH_TOKEN` | (none) | Token for Socket.IO auth (deploy mode) |
-
-Frontend env vars (Vite convention, prefixed with `VITE_`):
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `VITE_API_URL` | `http://localhost:3003` | Backend URL |
-| `VITE_SOCKET_TOKEN` | (none) | Socket.IO auth token (deploy mode) |
 
 ## License
 

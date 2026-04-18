@@ -78,8 +78,6 @@ Exports a singleton `socket` instance. Behavior depends on environment:
 - **Dev mode** (`VITE_SOCKET_TOKEN` not set): connects without auth via `io(URL)`
 - **Deploy mode** (`VITE_SOCKET_TOKEN` set): connects with `io(URL, { auth: { token } })`
 
-The backend URL defaults to `http://localhost:3003` and can be overridden with `VITE_API_URL`.
-
 ## App Component (`App.vue`)
 
 Single-file component with two sections:
@@ -89,7 +87,12 @@ Single-file component with two sections:
 
 ## Configuration
 
-| Vite Env Var | Default | Description |
-|-------------|---------|-------------|
-| `VITE_API_URL` | `http://localhost:3003` | Backend URL |
-| `VITE_SOCKET_TOKEN` | (none) | Socket.IO auth token (set automatically in deploy mode) |
+The frontend reads environment variables from the `.env` file at the project root (via Vite's `envDir` setting). Only variables prefixed with `VITE_` are exposed to the browser.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VITE_API_URL` | `http://localhost:${PORT_BACKEND}` | Backend URL |
+| `VITE_SOCKET_TOKEN` | `${SOCKET_AUTH_TOKEN}` | Socket.IO auth token (set automatically in deploy mode) |
+| `PORT_FRONTEND` | `5173` | Dev server port (only used by Vite, not exposed to browser) |
+
+See the project root `README.md` for the full list of `.env` variables.
