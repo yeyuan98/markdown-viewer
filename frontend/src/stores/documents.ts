@@ -75,9 +75,9 @@ export const useDocumentsStore = defineStore('documents', () => {
     selectedFileId.value = id
   }
 
-  const selectedFile = () => {
-    return files.value.find((f) => f.id === selectedFileId.value)
-  }
+  const selectedFile = computed(() => {
+    return files.value.find((f) => f.id === selectedFileId.value) ?? null
+  })
 
   return {
     files,

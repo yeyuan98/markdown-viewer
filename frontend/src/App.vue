@@ -26,7 +26,7 @@ const removeMdExtension = (name: string) => {
 }
 
 const selectedFileContent = computed(() => {
-  const file = store.selectedFile()
+  const file = store.selectedFile
   if (!file) return ''
   const html = md.render(file.content)
   return DOMPurify.sanitize(html)
@@ -80,10 +80,10 @@ const selectedFileContent = computed(() => {
     </aside>
     <main class="main-content">
       <div class="app-info">Markdown Viewer ({{ store.appCommitHash }}) by <a href="https://gitee.com/yeyuan98/markdown-viewer" target="_blank">yeyuan98</a></div>
-      <template v-if="store.selectedFile()">
+      <template v-if="store.selectedFile">
         <div class="post-meta">
-          <span v-if="store.selectedFile()?.frontmatter.author">{{ store.selectedFile()?.frontmatter.author }} </span>
-          {{ new Date(store.selectedFile()?.mtimeMs || 0).toLocaleDateString() }}
+          <span v-if="store.selectedFile.frontmatter.author">{{ store.selectedFile.frontmatter.author }} </span>
+          {{ new Date(store.selectedFile.mtimeMs || 0).toLocaleDateString() }}
         </div>
         <div
           v-if="selectedFileContent"
