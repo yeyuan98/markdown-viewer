@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import { createServer } from 'http';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -9,56 +8,53 @@ import { startWatcher } from './watcher.js';
 import { createPostsRouter } from './routes/posts.js';
 import { apiReference } from '@scalar/hono-api-reference';
 import { openApiSpec } from './openapi.js';
-import path from 'path';
-import { execSync } from 'child_process';
+import { config, commitInfo } from './lib/config.js';
 
 const app = new Hono();
-app.use('*', cors());
+app.use('*', cors({ origin: config.corsOrigin }));
 
-const MASTER_TOKEN = crypto.randomUUID();
-console.log(`Bearer Token: ${MASTER_TOKEN}`);
+if (config.isDev && !process.env.AUTH_TOKEN) {
+  console.log(`Bearer Token: ${config.authToken}`);
+}
 
-app.use('/api/*', bearerAuth({ token: MASTER_TOKEN }));
+app.use('/api/*', bearerAuth({ token: config.authToken }));
 
 const httpServer = createServer(getRequestListener(app.fetch));
 const io = new Server(httpServer, {
   cors: {
-    origin: 'http://localhost:5173',
+    origin: config.corsOrigin,
   },
 });
 
-const WATCH_DIR = path.resolve(process.cwd(), '../docs');
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  if (token !== config.authToken) {
+    return next(new Error('Unauthorized'));
+  }
+  next();
+});
 
-let commitHash = 'unknown';
-try {
-  commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
-} catch {
-  // not in a git repo
-}
-
-const store = await startWatcher(io, WATCH_DIR);
+const store = await startWatcher(io, config.watchDir);
 
 app.get('/openapi', (c) => c.json(openApiSpec));
 app.get('/docs', apiReference({ url: '/openapi', pageTitle: 'Markdown Viewer API' }));
 
-const postsRouter = createPostsRouter(store, WATCH_DIR);
+const postsRouter = createPostsRouter(store, config.watchDir);
 app.route('/', postsRouter);
 
 io.on('connection', (socket) => {
-  socket.emit('app:info', { commitHash });
+  socket.emit('app:info', commitInfo);
   socket.emit('files:initial', Array.from(store.files.values()));
 });
 
-const port = 3003;
-
 httpServer.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`Error: Port ${port} is already in use. Is another instance running?`);
+    console.error(`Error: Port ${config.port} is already in use. Is another instance running?`);
     process.exit(1);
   }
   throw err;
 });
 
-httpServer.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
+httpServer.listen(config.port, () => {
+  console.log(`Server is running on port ${config.port}`);
 });
