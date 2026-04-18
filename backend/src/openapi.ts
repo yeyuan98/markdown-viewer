@@ -10,7 +10,7 @@ export const openApiSpec = {
       bearerAuth: {
         type: 'http' as const,
         scheme: 'bearer',
-        description: 'Master bearer token generated on server startup. Printed to console when the server starts.',
+        description: 'Bearer token. Set via AUTH_TOKEN env var, or auto-generated on startup (printed to console in dev mode).',
       },
     },
     schemas: {
@@ -78,7 +78,7 @@ export const openApiSpec = {
       },
       post: {
         summary: 'Create a new post',
-        description: 'Creates a new markdown file. The name must end with `.md` and must not contain path separators.',
+        description: 'Creates a new markdown file. The name must end with `.md`, must not contain path separators or null bytes, and content must not exceed 1MB.',
         tags: ['Posts'],
         requestBody: {
           required: true,
@@ -121,6 +121,10 @@ export const openApiSpec = {
           },
           '409': {
             description: 'A post with this name already exists',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+          '413': {
+            description: 'Content exceeds maximum size (1MB)',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
           },
           '401': { description: 'Unauthorized' },
@@ -246,6 +250,10 @@ export const openApiSpec = {
           },
           '404': {
             description: 'Post not found',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
+          '413': {
+            description: 'Content exceeds maximum size (1MB)',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
           },
           '401': { description: 'Unauthorized' },
