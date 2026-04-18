@@ -1,166 +1,172 @@
-# Markdown Viewer — Backend
+# Markdown Viewer -- Backend
 
-A lightweight backend server built with **Hono** that provides real-time file watching via Socket.IO and a REST API for managing markdown posts.
+A Hono-based HTTP server providing a REST API for markdown post management and real-time file synchronization via Socket.IO.
 
-> **Note: API Documentation is NOT auto-generated.** The OpenAPI spec in `src/openapi.ts` is hand-written and must be kept in sync with the actual API routes in `src/routes/posts.ts`. If you add, remove, or modify an API endpoint, you must also update the corresponding OpenAPI spec entry.
+## Running
 
-## Quick Start
+The backend is typically started via the root Makefile:
 
 ```bash
+make dev      # dev mode (no socket auth)
+make deploy   # deploy mode (socket auth enabled)
+```
+
+Or directly:
+
+```bash
+cd backend
 npm install
 npm run dev
 ```
 
-On startup, the server prints a **bearer token** to the console:
+## Testing
 
-```
-Bearer Token: a1b2c3d4-e5f6-7890-abcd-ef1234567890
-Server is running on port 3003
-```
-
-This token is required for all `/api/*` requests.
-
-## Tech Stack
-
-- **Hono** — HTTP framework
-- **Socket.IO** — real-time file updates to frontend
-- **Chokidar** — filesystem watcher for `docs/*.md`
-- **@scalar/hono-api-reference** — interactive API documentation UI
-- **@hono/node-server** — Node.js HTTP adapter for Hono
-
-## API Documentation
-
-Once the server is running:
-
-| URL | Description |
-|-----|-------------|
-| `http://localhost:3003/docs` | Interactive API documentation (Scalar UI) with "Try it out" |
-| `http://localhost:3003/openapi` | Raw OpenAPI 3.0 JSON spec |
-
-Neither endpoint requires authentication.
-
-## API Endpoints
-
-All `/api/*` endpoints require the `Authorization: Bearer <token>` header.
-
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/api/posts` | List all posts (metadata only, no content) |
-| `GET` | `/api/posts/search?q=keyword` | Search posts by content (case-insensitive) |
-| `GET` | `/api/posts/:name` | Get a single post with full content |
-| `POST` | `/api/posts` | Create a new post |
-| `PUT` | `/api/posts/:name` | Update an existing post's content |
-| `DELETE` | `/api/posts/:name` | Delete a post |
-
-### Examples
-
-**List posts:**
 ```bash
-curl -H "Authorization: Bearer <token>" http://localhost:3003/api/posts
+npm test        # single run
+npm run test:watch  # watch mode
 ```
 
-**Create a post:**
-```bash
-curl -X POST http://localhost:3003/api/posts \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "new-post.md", "content": "# Hello World"}'
+34 tests covering validation, frontmatter parsing, and all CRUD route handlers.
+
+## Dependencies
+
+| Package | Purpose |
+|---------|---------|
+| `hono` | HTTP framework -- routes, middleware, request/response handling |
+| `@hono/node-server` | Node.js adapter -- bridges Hono's Web Standard `Request`/`Response` to Node's `http.Server` via `getRequestListener(app.fetch)` |
+| `hono/bearer-auth` | Middleware -- validates `Authorization: Bearer <token>` header on `/api/*` routes |
+| `hono/cors` | Middleware -- sets `Access-Control-Allow-Origin` response header |
+| `socket.io` | WebSocket server -- real-time push of file changes to the frontend |
+| `chokidar` | Filesystem watcher -- monitors `docs/*.md` for add/change/unlink events |
+| `js-yaml` | YAML parser -- extracts frontmatter from markdown files using `JSON_SCHEMA` (safe, no arbitrary object instantiation) |
+| `@scalar/hono-api-reference` | API docs UI -- serves an interactive OpenAPI explorer at `/docs` |
+| `tsx` (dev) | TypeScript executor -- runs `src/index.ts` directly with watch mode |
+| `vitest` (dev) | Test runner |
+| `typescript` (dev) | Type checker |
+
+## REST API
+
+All `/api/*` endpoints require `Authorization: Bearer <token>`. The token is auto-generated on startup (printed to console) or set via `AUTH_TOKEN` env var.
+
+### `GET /api/posts`
+
+Returns metadata for all posts. Excludes `path` and `content` fields.
+
+```json
+{
+  "posts": [
+    {
+      "id": "/abs/path/to/post.md",
+      "name": "post.md",
+      "frontmatter": { "title": "My Post", "author": "Jane" },
+      "mtimeMs": 1700000000000
+    }
+  ]
+}
 ```
 
-**Search posts:**
-```bash
-curl -H "Authorization: Bearer <token>" "http://localhost:3003/api/posts/search?q=hello"
+### `GET /api/posts/search?q=keyword`
+
+Case-insensitive substring search across post contents. Returns same shape as list.
+
+### `GET /api/posts/:name`
+
+Returns full post including `path`, `content`, and `frontmatter`. Looked up by filename via O(1) name index.
+
+### `POST /api/posts`
+
+Creates a new markdown file. Request body:
+
+```json
+{ "name": "new-post.md", "content": "# Title\n\nBody content." }
 ```
 
-**Update a post:**
-```bash
-curl -X PUT http://localhost:3003/api/posts/existing.md \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"content": "# Updated content"}'
+Validation rules:
+- `name` is required, must end with `.md`, must not contain `..`, `/`, `\`, or null bytes
+- `content` is required, max 1MB
+- Returns 409 if a post with that name already exists
+
+### `PUT /api/posts/:name`
+
+Replaces the content of an existing post. Request body:
+
+```json
+{ "content": "# Updated\n\nNew content." }
 ```
 
-**Delete a post:**
-```bash
-curl -X DELETE -H "Authorization: Bearer <token>" http://localhost:3003/api/posts/old-post.md
-```
+### `DELETE /api/posts/:name`
 
-### Error Responses
+Deletes the markdown file from disk. Returns `{ "success": true }`.
 
-All errors return JSON: `{ "error": "description" }`
+### Error responses
+
+All errors return `{ "error": "description" }` with appropriate HTTP status:
 
 | Status | Meaning |
 |--------|---------|
-| 400 | Invalid input (bad name, missing fields) |
+| 400 | Invalid input |
 | 401 | Missing or invalid bearer token |
 | 404 | Post not found |
-| 409 | Post already exists (on create) |
+| 409 | Post already exists |
 
-### Input Validation
+### OpenAPI
 
-- Post names **must** end with `.md`
-- Post names **must not** contain `..`, `/`, or `\` (prevents path traversal)
-- Both `name` and `content` are required for creating a post
-- `content` is required for updating a post
+- Raw spec: `GET /openapi` (JSON)
+- Interactive UI: `GET /docs` (Scalar, no auth required)
+
+## Socket.IO Events
+
+The backend emits these events to connected clients:
+
+| Event | Payload | When |
+|-------|---------|------|
+| `app:info` | `{ commitHash: string }` | On client connection |
+| `files:initial` | `MarkdownFile[]` | On client connection and on watcher ready |
+| `file:added` | `MarkdownFile` | When chokidar detects a new `.md` file |
+| `file:changed` | `MarkdownFile` | When chokidar detects a file modification |
+| `file:removed` | `{ id: string }` | When chokidar detects a file deletion |
+
+`MarkdownFile` shape: `{ id, name, path, content, mtimeMs, frontmatter }`.
+
+In deploy mode, clients must pass `{ auth: { token } }` during the Socket.IO handshake. In dev mode, no auth is required.
 
 ## Architecture
 
 ```
-src/
-├── index.ts        # Server setup, auth, Socket.IO, route mounting
-├── openapi.ts      # Hand-written OpenAPI 3.0 spec
-├── watcher.ts      # Chokidar file watcher + Socket.IO events
-├── lib/
-│   ├── config.ts   # Centralized env-based configuration
-│   ├── types.ts    # Shared interfaces (MarkdownFile, PostMeta, Frontmatter)
-│   └── markdown.ts # Shared utilities (parseFrontmatter, validateName, buildFileEntry)
-└── routes/
-    └── posts.ts    # REST API routes (CRUD + search)
+backend/src/
+  index.ts          Entry point -- Hono app, CORS, bearer auth, Socket.IO setup, route mounting
+  watcher.ts        Chokidar watcher -- maintains in-memory file map + name index, emits Socket.IO events
+  openapi.ts        Hand-written OpenAPI 3.0 spec (must be kept in sync with routes)
+  routes/
+    posts.ts        REST CRUD routes -- factory function accepting a FileStore and watchDir
+  lib/
+    config.ts       Env-based configuration (PORT, CORS_ORIGIN, WATCH_DIR, AUTH_TOKEN, SOCKET_AUTH_TOKEN)
+    types.ts        Shared interfaces: MarkdownFile, Frontmatter, PostMeta; toPostSummary() helper
+    markdown.ts     Shared utilities: parseFrontmatter(), validateName(), buildFileEntry(), MAX_CONTENT_SIZE
 ```
 
-### How It Works
+### Data flow
 
-1. **File watching**: Chokidar watches `../docs/*.md` and maintains an in-memory `Map<string, MarkdownFile>` of all posts. Changes are pushed to the frontend via Socket.IO.
+1. **Chokidar** watches `docs/*.md`. On `add`/`change`/`unlink`, it reads the file, parses frontmatter, updates the in-memory `Map<string, MarkdownFile>`, and emits a Socket.IO event.
 
-2. **API reads** go against the in-memory map (fast, consistent with watcher state).
+2. **REST routes** (`routes/posts.ts`) share the same in-memory map and name index via the `FileStore` interface returned by `startWatcher()`. Reads hit the map directly. Writes go to disk, then update the map immediately (Chokidar will also fire, but the watcher deduplicates by checking `isReady` for `add` events).
 
-3. **API writes** (POST, PUT, DELETE) write to disk. Chokidar detects file changes and updates the in-memory map. The routes also update the map directly for immediate response consistency.
+3. **Frontend** receives all data through Socket.IO events. It never calls the REST API.
 
-4. **Auth** uses Hono's built-in `bearerAuth` middleware with a randomly generated UUID token. The token is printed once on startup and does not expire.
+### Auth design
 
-5. **YAML frontmatter** is parsed from markdown files using `js-yaml`. Posts with `---` delimiters at the top will have their metadata extracted into the `frontmatter` field.
+Two independent channels with separate auth:
 
-### Auth Design: REST API vs Socket.IO
+- **REST API**: `bearerAuth` middleware on `/api/*`. Token via `AUTH_TOKEN` env var or auto-generated UUID.
+- **Socket.IO**: Optional `io.use()` middleware, enabled only when `SOCKET_AUTH_TOKEN` is set. Disabled by default in dev mode. In deploy mode, the Makefile generates an ephemeral token and passes it to both backend and frontend via env vars.
 
-This application has **two independent data channels** with different auth models:
+## Configuration
 
-- **REST API (`/api/*`)** — requires `Authorization: Bearer <token>`. This is for external API consumers (scripts, other services). The token is auto-generated on startup or set via `AUTH_TOKEN` env var.
-
-- **Socket.IO (WebSocket)** — for the local frontend UI. The frontend receives all data (file list, commit hash, change notifications) exclusively through Socket.IO events — it never calls REST endpoints for data. Auth is controlled by the `SOCKET_AUTH_TOKEN` env var:
-  - **Dev mode** (`make dev`): no `SOCKET_AUTH_TOKEN` set, Socket.IO accepts all connections (same as CORS origin, localhost only).
-  - **Deploy mode** (`make deploy`): `SOCKET_AUTH_TOKEN` is set, Socket.IO rejects connections without the correct token. The Makefile generates a fresh ephemeral token and passes it to both backend and frontend automatically.
-
-> **Why not just use CORS?** CORS is browser-enforced only — non-browser clients (curl, Python scripts, Node.js) can ignore it entirely. Socket.IO auth via `SOCKET_AUTH_TOKEN` provides actual server-side access control for deployments.
-
-### Running Locally (dev mode)
-
-```bash
-make install
-make dev
-```
-
-Both backend and frontend start without Socket.IO auth. The bearer token for the REST API is printed to the backend console.
-
-### Deployment (deploy mode)
-
-```bash
-make install
-make deploy
-```
-
-The Makefile generates a fresh `SOCKET_AUTH_TOKEN`, passes it to both the backend (`SOCKET_AUTH_TOKEN` env var) and the frontend (`VITE_SOCKET_TOKEN` env var). Socket.IO connections are rejected without the correct token.
-
-To stop:
-```bash
-make deploy-stop
-```
+| Env Var | Default | Description |
+|---------|---------|-------------|
+| `PORT` | `3003` | HTTP port |
+| `CORS_ORIGIN` | `http://localhost:5173` | CORS allowed origin |
+| `WATCH_DIR` | `../docs` | Directory to watch |
+| `AUTH_TOKEN` | (auto-generated) | REST API bearer token |
+| `SOCKET_AUTH_TOKEN` | (none) | Socket.IO auth token (enables `io.use()` when set) |
+| `NODE_ENV` | (none) | Set to `production` to suppress token logging |
