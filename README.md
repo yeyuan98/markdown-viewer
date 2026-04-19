@@ -13,7 +13,7 @@ make install
 make dev
 ```
 
-Backend starts on port 3003, frontend on port 5173. Add, edit, or remove `.md` files in the `docs/` directory -- changes appear in the browser in real time.
+Backend starts on the port configured in `.env` (default 3003), frontend on its port (default 5173). Logs are written to `logs/backend.log` and `logs/frontend.log`. Add, edit, or remove `.md` files in the `docs/` directory -- changes appear in the browser in real time.
 
 Run `make stop` to shut down both services.
 

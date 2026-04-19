@@ -20,7 +20,7 @@ All commands require `--token <token>`. To obtain the token:
 
 1. **Check `.env` file**: Look for `API_AUTH_TOKEN=<value>` in the `.env` file at the project root. If set, use that value.
 2. **Check environment variable**: If `API_AUTH_TOKEN` is set in the shell, the CLI picks it up automatically.
-3. **Read backend logs**: If `API_AUTH_TOKEN` is not set in `.env` or the environment, the backend auto-generates a UUID token on startup and prints it as `Bearer Token: <uuid>`. Check the backend process output. (Note: token logging is suppressed when `NODE_ENV=production`.)
+3. **Read backend log**: If `API_AUTH_TOKEN` is not set in `.env` or the environment, the backend auto-generates a UUID token on startup. Read `logs/backend.log` at the project root and look for a line containing `Bearer Token:`. (Note: token logging is suppressed when `NODE_ENV=production`.)
 4. **Ask the user**: If none of the above work, ask the user to provide the token.
 
 Once obtained, either:
