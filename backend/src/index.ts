@@ -44,6 +44,15 @@ app.get('/docs', apiReference({ url: '/openapi', pageTitle: 'Markdown Viewer API
 const postsRouter = createPostsRouter(store, config.watchDir);
 app.route('/', postsRouter);
 
+const BENIGN_DISCONNECT_REASONS = new Set([
+  'transport close',
+  'client namespace disconnect',
+  'server namespace disconnect',
+  'forced close',
+  'forced server close',
+  'server shutting down',
+]);
+
 io.on('connection', (socket) => {
   socketLog.info('client connected, id=%s', socket.id);
   socket.emit('app:info', commitInfo);
@@ -51,7 +60,8 @@ io.on('connection', (socket) => {
   socket.emit('files:initial', Array.from(store.files.values()));
 
   socket.on('disconnect', (reason) => {
-    socketLog.warn('client disconnected, id=%s reason=%s', socket.id, reason);
+    const level = BENIGN_DISCONNECT_REASONS.has(reason) ? 'info' : 'warn';
+    socketLog[level]('client disconnected, id=%s reason=%s', socket.id, reason);
   });
 });
 
