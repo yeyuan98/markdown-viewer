@@ -8,5 +8,5 @@ export const socket = TOKEN
   : io(URL)
 
 socket.on('connect', () => console.log('[socket] connected, id=', socket.id))
-socket.on('disconnect', (reason) => console.warn('[socket] disconnected:', reason))
+socket.on('disconnect', (reason) => console.info('[socket] disconnected:', reason))
 socket.on('connect_error', (err) => console.error('[socket] connect error:', err.message))

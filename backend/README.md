@@ -163,6 +163,12 @@ Two independent channels with separate auth:
 - **REST API**: `bearerAuth` middleware on `/api/*`. Token via `API_AUTH_TOKEN` in `.env` or auto-generated UUID.
 - **Socket.IO**: Optional `io.use()` middleware, enabled only when `SOCKET_AUTH_TOKEN` is set. Disabled by default in dev mode (forced empty even if `.env` specifies a value). In deploy mode, the Makefile generates an ephemeral token and passes it to both backend and frontend via env vars.
 
+### REST API consumers
+
+- **Frontend**: receives data via Socket.IO, never calls REST API directly
+- **CLI tool** (`cli/`): wraps all REST endpoints for scripting and agent use
+- **Agent skill** (`cli/skills/`): OpenCode skill that enables LLM agents to manage posts via the CLI
+
 ## File Watching
 
 The backend uses [chokidar](https://github.com/paulmillr/chokidar) to monitor the `docs/` directory for `.md` file changes.

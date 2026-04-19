@@ -13,7 +13,7 @@ make install
 make dev
 ```
 
-Backend starts on port 3003, frontend on port 5173. Add, edit, or remove `.md` files in the `docs/` directory -- changes appear in the browser in real time.
+Backend starts on the port configured in `.env` (default 3003), frontend on its port (default 5173). Logs are written to `logs/backend.log` and `logs/frontend.log`. Add, edit, or remove `.md` files in the `docs/` directory -- changes appear in the browser in real time.
 
 Run `make stop` to shut down both services.
 
@@ -60,14 +60,15 @@ The REST API is served at `http://localhost:3003`. All `/api/*` endpoints requir
 
 Interactive API documentation is available at `http://localhost:3003/docs` (Scalar UI).
 
-**Example:**
+## CLI Tool & Agent Skill
+
+A CLI tool for post management is in `cli/`. After `make install` + `make dev`, starting [OpenCode](https://opencode.ai) in the project root automatically discovers the agent skill, enabling LLM agents to manage posts via the CLI.
+
 ```bash
-TOKEN=$(curl -s http://localhost:3003/api/posts -H "Authorization: Bearer <token>")
-curl -X POST http://localhost:3003/api/posts \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "example.md", "content": "# Example\n\nHello world."}'
+node cli/dist/index.js --token <token> post --help
 ```
+
+See `cli/README.md` for CLI documentation. The agent skill is defined in `cli/skills/markdown-viewer-post-management/SKILL.md`.
 
 ## Technology Stack
 
@@ -88,6 +89,9 @@ curl -X POST http://localhost:3003/api/posts \
 - [markdown-it](https://github.com/markdown-it/markdown-it) -- markdown renderer
 - [DOMPurify](https://github.com/cure53/DOMPurify) -- HTML sanitizer
 - [Vite](https://vitejs.dev/) -- build tool
+
+**CLI:**
+- [Commander.js](https://github.com/tj/commander.js) -- command-line argument parser
 
 ## License
 

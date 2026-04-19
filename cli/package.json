@@ -1,0 +1,22 @@
+{
+  "name": "md-cli",
+  "version": "1.0.0",
+  "description": "CLI tool for markdown-viewer post management",
+  "type": "module",
+  "bin": {
+    "md": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "commander": "^14.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0"
+  }
+}
